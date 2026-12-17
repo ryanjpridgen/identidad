@@ -1,0 +1,66 @@
+name: Terraform Deploy
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  terraform:
+    name: Terraform plan and apply
+    runs-on: ubuntu-latest
+    env:
+      ARM_USE_OIDC: true
+      ARM_CLIENT_ID: ${{ vars.ARM_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.ARM_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.ARM_SUBSCRIPTION_ID }}
+      TFSTATE_RESOURCE_GROUP: ${{ vars.TFSTATE_RESOURCE_GROUP }}
+      TFSTATE_STORAGE_ACCOUNT: ${{ vars.TFSTATE_STORAGE_ACCOUNT }}
+      TFSTATE_CONTAINER: ${{ vars.TFSTATE_CONTAINER }}
+      TF_VAR_mca_billing_account_name: ${{ vars.MCA_BILLING_ACCOUNT_NAME }}
+      TF_VAR_mca_billing_profile_name: ${{ vars.MCA_BILLING_PROFILE_NAME }}
+      TF_VAR_mca_invoice_section_name: ${{ vars.MCA_INVOICE_SECTION_NAME }}
+      TF_VAR_organization: ${{ github.repository_owner }}
+      TF_VAR_organization-id: ${{ github.repository_owner_id }}
+      TF_VAR_repository-name: ${{ vars.CLOUD_INFRASTRUCTURE_REPO_NAME }}
+      TF_VAR_repository-id: ${{ vars.CLOUD_INFRASTRUCTURE_REPO_ID }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+
+      - name: Sign in to Azure with OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ env.ARM_CLIENT_ID }}
+          tenant-id: ${{ env.ARM_TENANT_ID }}
+          subscription-id: ${{ env.ARM_SUBSCRIPTION_ID }}
+
+      - name: Initialize Terraform with Azure Blob state
+        env:
+          ARM_ACCESS_KEY: ${{ secrets.ARM_ACCESS_KEY }}
+        run: >-
+          terraform init -input=false
+          -backend-config="resource_group_name=$TFSTATE_RESOURCE_GROUP"
+          -backend-config="storage_account_name=$TFSTATE_STORAGE_ACCOUNT"
+          -backend-config="container_name=$TFSTATE_CONTAINER"
+          -backend-config="key=identidad.tfstate"
+
+      - name: Create Terraform plan
+        env:
+          ARM_ACCESS_KEY: ${{ secrets.ARM_ACCESS_KEY }}
+        run: terraform plan -input=false -out=tfplan
+
+      - name: Apply Terraform plan
+        env:
+          ARM_ACCESS_KEY: ${{ secrets.ARM_ACCESS_KEY }}
+        run: terraform apply -input=false -auto-approve tfplan
