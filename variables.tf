@@ -14,14 +14,10 @@ variable "repository-id" {
   type = number
 }
 
-variable "mca_billing_account_name" {
+variable "subscription-id-development" {
   type = string
 }
 
-variable "mca_billing_profile_name" {
-  type = string
-}
-
-variable "mca_invoice_section_name" {
+variable "subscription-id-production" {
   type = string
 }

@@ -30,6 +30,12 @@ locals {
   oauth-subject = "repo:${var.organization}@${var.organization-id}/${var.repository-name}@${var.repository-id}"
 }
 
+### AD
+
+data "azuread_service_principal" "apply" {
+  display_name = "github-automation"
+}
+
 ### Source Control Automation Apps
 
 module "production" {
@@ -50,8 +56,37 @@ module "development" {
 
 ### Management
 
+data "azurerm_subscription" "development" {
+  subscription_id = var.subscription-id-development
+}
+
+data "azurerm_subscription" "production" {
+  subscription_id = var.subscription-id-production
+}
+
 resource "azurerm_management_group" "this" {
   display_name = "Workloads"
+
+  subscription_ids = [
+    data.azurerm_subscription.development.id,
+    data.azurerm_subscription.production.id
+  ]
+}
+
+resource "azurerm_role_assignment" "development-subscription-owner" {
+  scope                = data.azurerm_subscription.development.id
+  role_definition_name = "Owner"
+  principal_id         = data.azuread_service_principal.apply.object_id
+
+  depends_on = [azurerm_management_group.this]
+}
+
+resource "azurerm_role_assignment" "production-subscription-owner" {
+  scope                = data.azurerm_subscription.production.id
+  role_definition_name = "Owner"
+  principal_id         = data.azuread_service_principal.apply.object_id
+
+  depends_on = [azurerm_management_group.this]
 }
 
 # resource "azurerm_role_assignment" "owner" {
