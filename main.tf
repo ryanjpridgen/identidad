@@ -52,75 +52,68 @@ module "development" {
 
 resource "azurerm_management_group" "this" {
   display_name = "Workloads"
-
-  subscription_ids = [
-    azurerm_subscription.development.subscription_id,
-    azurerm_subscription.production.subscription_id
-  ]
 }
 
-resource "azurerm_role_assignment" "owner" {
-  scope                = azurerm_management_group.this.id
-  role_definition_name = "Owner"
-  principal_id         = data.azuread_client_config.current.object_id
-}
+# resource "azurerm_role_assignment" "owner" {
+#   scope                = azurerm_management_group.this.id
+#   role_definition_name = "Owner"
+#   principal_id         = data.azuread_client_config.current.object_id
+# }
 
-### Azure subscriptions
+# ### Azure subscriptions
 
-data "azurerm_billing_mca_account_scope" "this" {
-  billing_account_name = var.mca_billing_account_name
-  billing_profile_name = var.mca_billing_profile_name
-  invoice_section_name = var.mca_invoice_section_name
-}
+# data "azurerm_billing_mca_account_scope" "this" {
+#   billing_account_name = var.mca_billing_account_name
+#   billing_profile_name = var.mca_billing_profile_name
+#   invoice_section_name = var.mca_invoice_section_name
+# }
 
-resource "azurerm_subscription" "development" {
-  subscription_name = "Development"
-  billing_scope_id  = data.azurerm_billing_mca_account_scope.this.id
-  workload          = "DevTest"
+# resource "azurerm_subscription" "development" {
+#   subscription_name = "Development"
+#   billing_scope_id  = data.azurerm_billing_mca_account_scope.this.id
 
-  lifecycle {
-    prevent_destroy = true
-  }
-}
+#   lifecycle {
+#     prevent_destroy = true
+#   }
+# }
 
-resource "azurerm_subscription" "production" {
-  subscription_name = "Production"
-  billing_scope_id  = data.azurerm_billing_mca_account_scope.this.id
-  workload          = "Production"
+# resource "azurerm_subscription" "production" {
+#   subscription_name = "Production"
+#   billing_scope_id  = data.azurerm_billing_mca_account_scope.this.id
 
-  lifecycle {
-    prevent_destroy = true
-  }
-}
+#   lifecycle {
+#     prevent_destroy = true
+#   }
+# }
 
-resource "azurerm_role_assignment" "development_deployer" {
-  scope                            = "/subscriptions/${azurerm_subscription.development.subscription_id}"
-  role_definition_name             = "Contributor"
-  principal_id                     = module.development.management_principal_id
-  principal_type                   = "ServicePrincipal"
-  skip_service_principal_aad_check = true
-}
+# resource "azurerm_role_assignment" "development_deployer" {
+#   scope                            = "/subscriptions/${azurerm_subscription.development.subscription_id}"
+#   role_definition_name             = "Contributor"
+#   principal_id                     = module.development.management_principal_id
+#   principal_type                   = "ServicePrincipal"
+#   skip_service_principal_aad_check = true
+# }
 
-resource "azurerm_role_assignment" "development_reader" {
-  scope                            = "/subscriptions/${azurerm_subscription.development.subscription_id}"
-  role_definition_name             = "Reader"
-  principal_id                     = module.development.reader_principal_id
-  principal_type                   = "ServicePrincipal"
-  skip_service_principal_aad_check = true
-}
+# resource "azurerm_role_assignment" "development_reader" {
+#   scope                            = "/subscriptions/${azurerm_subscription.development.subscription_id}"
+#   role_definition_name             = "Reader"
+#   principal_id                     = module.development.reader_principal_id
+#   principal_type                   = "ServicePrincipal"
+#   skip_service_principal_aad_check = true
+# }
 
-resource "azurerm_role_assignment" "production_deployer" {
-  scope                            = "/subscriptions/${azurerm_subscription.production.subscription_id}"
-  role_definition_name             = "Contributor"
-  principal_id                     = module.production.management_principal_id
-  principal_type                   = "ServicePrincipal"
-  skip_service_principal_aad_check = true
-}
+# resource "azurerm_role_assignment" "production_deployer" {
+#   scope                            = "/subscriptions/${azurerm_subscription.production.subscription_id}"
+#   role_definition_name             = "Contributor"
+#   principal_id                     = module.production.management_principal_id
+#   principal_type                   = "ServicePrincipal"
+#   skip_service_principal_aad_check = true
+# }
 
-resource "azurerm_role_assignment" "production_reader" {
-  scope                            = "/subscriptions/${azurerm_subscription.production.subscription_id}"
-  role_definition_name             = "Reader"
-  principal_id                     = module.production.reader_principal_id
-  principal_type                   = "ServicePrincipal"
-  skip_service_principal_aad_check = true
-}
+# resource "azurerm_role_assignment" "production_reader" {
+#   scope                            = "/subscriptions/${azurerm_subscription.production.subscription_id}"
+#   role_definition_name             = "Reader"
+#   principal_id                     = module.production.reader_principal_id
+#   principal_type                   = "ServicePrincipal"
+#   skip_service_principal_aad_check = true
+# }

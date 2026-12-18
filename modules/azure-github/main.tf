@@ -12,11 +12,6 @@ resource "azuread_application_registration" "management" {
   display_name = "${var.environment} Github Resource Manager"
 }
 
-resource "azuread_application_owner" "management" {
-  application_id  = azuread_application_registration.management.id
-  owner_object_id = data.azuread_client_config.current.object_id
-}
-
 resource "azuread_service_principal" "management" {
   client_id = azuread_application_registration.management.client_id
   owners    = [data.azuread_client_config.current.object_id]
@@ -37,11 +32,6 @@ resource "azuread_application_federated_identity_credential" "management" {
 
 resource "azuread_application_registration" "reader" {
   display_name = "${var.environment} Github Resource Reader"
-}
-
-resource "azuread_application_owner" "reader" {
-  application_id  = azuread_application_registration.reader.id
-  owner_object_id = data.azuread_client_config.current.object_id
 }
 
 resource "azuread_service_principal" "reader" {
