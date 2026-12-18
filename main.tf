@@ -68,8 +68,8 @@ resource "azurerm_management_group" "this" {
   display_name = "Workloads"
 
   subscription_ids = [
-    data.azurerm_subscription.development.id,
-    data.azurerm_subscription.production.id
+    data.azurerm_subscription.development.subscription_id,
+    data.azurerm_subscription.production.subscription_id
   ]
 }
 
