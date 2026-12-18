@@ -1,0 +1,126 @@
+terraform {
+  required_providers {
+    azuread = {
+      source  = "hashicorp/azuread"
+      version = "~> 3"
+    }
+    azurerm = {
+      source  = "hashicorp/azurerm"
+      version = "~> 5"
+    }
+  }
+
+  backend "azurerm" {
+    use_oidc         = true
+    use_azuread_auth = true
+  }
+
+  required_version = "~> 1.17.0"
+}
+
+provider "azuread" {}
+
+provider "azurerm" {
+  features {}
+}
+
+data "azuread_client_config" "current" {}
+
+locals {
+  oauth-subject = "repo:${var.organization}@${var.organization-id}/${var.repository-name}@${var.repository-id}"
+}
+
+### Source Control Automation Apps
+
+module "production" {
+  source = "./modules/azure-github"
+
+  subject     = local.oauth-subject
+  branch-name = "main"
+  environment = "Production"
+}
+
+module "development" {
+  source = "./modules/azure-github"
+
+  subject     = local.oauth-subject
+  branch-name = "development"
+  environment = "Development"
+}
+
+### Management
+
+resource "azurerm_management_group" "this" {
+  display_name = "Workloads"
+
+  subscription_ids = [
+    azurerm_subscription.development.subscription_id,
+    azurerm_subscription.production.subscription_id
+  ]
+}
+
+resource "azurerm_role_assignment" "owner" {
+  scope                = azurerm_management_group.this.id
+  role_definition_name = "Owner"
+  principal_id         = data.azuread_client_config.current.object_id
+}
+
+### Azure subscriptions
+
+data "azurerm_billing_mca_account_scope" "this" {
+  billing_account_name = var.mca_billing_account_name
+  billing_profile_name = var.mca_billing_profile_name
+  invoice_section_name = var.mca_invoice_section_name
+}
+
+resource "azurerm_subscription" "development" {
+  subscription_name = "Development"
+  billing_scope_id  = data.azurerm_billing_mca_account_scope.this.id
+  workload          = "DevTest"
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "azurerm_subscription" "production" {
+  subscription_name = "Production"
+  billing_scope_id  = data.azurerm_billing_mca_account_scope.this.id
+  workload          = "Production"
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "azurerm_role_assignment" "development_deployer" {
+  scope                            = "/subscriptions/${azurerm_subscription.development.subscription_id}"
+  role_definition_name             = "Contributor"
+  principal_id                     = module.development.management_principal_id
+  principal_type                   = "ServicePrincipal"
+  skip_service_principal_aad_check = true
+}
+
+resource "azurerm_role_assignment" "development_reader" {
+  scope                            = "/subscriptions/${azurerm_subscription.development.subscription_id}"
+  role_definition_name             = "Reader"
+  principal_id                     = module.development.reader_principal_id
+  principal_type                   = "ServicePrincipal"
+  skip_service_principal_aad_check = true
+}
+
+resource "azurerm_role_assignment" "production_deployer" {
+  scope                            = "/subscriptions/${azurerm_subscription.production.subscription_id}"
+  role_definition_name             = "Contributor"
+  principal_id                     = module.production.management_principal_id
+  principal_type                   = "ServicePrincipal"
+  skip_service_principal_aad_check = true
+}
+
+resource "azurerm_role_assignment" "production_reader" {
+  scope                            = "/subscriptions/${azurerm_subscription.production.subscription_id}"
+  role_definition_name             = "Reader"
+  principal_id                     = module.production.reader_principal_id
+  principal_type                   = "ServicePrincipal"
+  skip_service_principal_aad_check = true
+}
