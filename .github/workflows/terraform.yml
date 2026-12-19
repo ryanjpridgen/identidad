@@ -13,6 +13,8 @@ jobs:
   terraform:
     name: Terraform plan and apply
     runs-on: ubuntu-latest
+    outputs:
+      function_api_client_id: ${{ steps.tf_outputs.outputs.function_api_client_id }}
     env:
       ARM_USE_OIDC: true
       ARM_CLIENT_ID: ${{ vars.ARM_CLIENT_ID }}
@@ -60,6 +62,10 @@ jobs:
       - name: Apply Terraform plan
         run: terraform apply -input=false -auto-approve tfplan
 
+      - name: Export Function API client ID
+        id: tf_outputs
+        run: echo "function_api_client_id=$(terraform output -raw function_api_client_id)" >> "$GITHUB_OUTPUT"
+
   azd:
     name: Build and deploy with azd
     needs: terraform
@@ -74,6 +80,8 @@ jobs:
       AZURE_ENV_NAME: production
       AZURE_LOCATION: ${{ vars.AZURE_LOCATION || 'eastus' }}
       AZURE_SUBSCRIPTION_ID: ${{ vars.ARM_SUBSCRIPTION_ID_PRODUCTION }}
+      AZURE_FUNCTION_API_CLIENT_ID: ${{ needs.terraform.outputs.function_api_client_id }}
+      AZURE_WORKFLOW_CLIENT_ID: ${{ vars.ARM_CLIENT_ID }}
       AZURE_PRINCIPAL_ID: ''
       VNET_ENABLED: ${{ vars.VNET_ENABLED || 'false' }}
 

@@ -108,6 +108,30 @@ resource "azurerm_role_assignment" "ingenieria-pc-operator" {
   principal_id       = azuread_group.ingenieria.object_id
 }
 
+### Function API authentication
+
+# This app registration is the token audience for the Function App. The app-only
+# access policy is enforced by App Service Authentication using the calling
+# GitHub workflow application's client ID.
+resource "azuread_application_registration" "function_api" {
+  display_name = "${var.repository-name} Function API"
+}
+
+resource "azuread_service_principal" "function_api" {
+  client_id = azuread_application_registration.function_api.client_id
+  owners    = [data.azuread_service_principal.apply.object_id]
+}
+
+resource "azuread_application_identifier_uri" "function_api" {
+  application_id = azuread_application_registration.function_api.id
+  identifier_uri = "api://${azuread_application_registration.function_api.client_id}"
+}
+
+output "function_api_client_id" {
+  description = "The Entra application ID used as the Function API token audience."
+  value       = azuread_application_registration.function_api.client_id
+}
+
 ### Source Control Automation Apps
 
 module "production" {
