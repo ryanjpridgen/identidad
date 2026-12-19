@@ -27,6 +27,8 @@ jobs:
       TF_VAR_repository-id: ${{ vars.CLOUD_INFRASTRUCTURE_REPO_ID }}
       TF_VAR_subscription-id-development: ${{ vars.ARM_SUBSCRIPTION_ID_DEVELOPMENT }}
       TF_VAR_subscription-id-production: ${{ vars.ARM_SUBSCRIPTION_ID_production }}
+      TF_VAR_admin-principal-name: ${{ secrets.ADMIN_PRINCIPAL_NAME }}
+      TF_VAR_initial_user_password: ${{ secrets.INITIAL_USER_PASSWORD }}
 
     steps:
       - name: Check out repository
