@@ -6,7 +6,7 @@ terraform {
   }
 }
 
-data "azuread_service_principal" "apply" {
+data "azuread_service_principal" "plan" {
   display_name = "github-pull-request"
 }
 
