@@ -66,7 +66,7 @@ jobs:
       ARM_TENANT_ID: ${{ vars.ARM_TENANT_ID }}
       ARM_SUBSCRIPTION_ID: ${{ vars.ARM_SUBSCRIPTION_ID_DEVELOPMENT }}
       AZURE_ENV_NAME: development
-      AZURE_LOCATION: ${{ vars.AZURE_LOCATION || 'East US' }}
+      AZURE_LOCATION: ${{ vars.AZURE_LOCATION || 'eastus' }}
       AZURE_SUBSCRIPTION_ID: ${{ vars.ARM_SUBSCRIPTION_ID_DEVELOPMENT }}
       AZURE_PRINCIPAL_ID: ''
       VNET_ENABLED: ${{ vars.VNET_ENABLED || 'false' }}
@@ -108,6 +108,6 @@ jobs:
           tenant-id: ${{ env.ARM_TENANT_ID }}
           subscription-id: ${{ env.ARM_SUBSCRIPTION_ID }}
 
-      - name: Build
-        id: build
-        run: azd build
+      - name: Azd Package
+        id: package
+        run: azd package api --output-path ./artifacts/api-package.zip --no-prompt
