@@ -76,9 +76,35 @@ resource "azurerm_role_definition" "web-operator-production" {
   ]
 }
 
+resource "azurerm_role_definition" "pc-operator-development" {
+  name        = "Development PC Operator"
+  description = "Basic operation and control over development PCs."
+  scope       = data.azurerm_subscription.development.id
+
+  permissions {
+    actions = [
+      "Microsoft.Compute/virtualMachines/read",
+      "Microsoft.Compute/virtualMachines/instanceView/read",
+      "Microsoft.Compute/virtualMachines/start/action",
+      "Microsoft.Compute/virtualMachines/powerOff/action",
+      "Microsoft.Compute/virtualMachines/deallocate/action"
+    ]
+  }
+
+  assignable_scopes = [
+    data.azurerm_subscription.development.id
+  ]
+}
+
 resource "azurerm_role_assignment" "ingenieria-web-operator" {
   scope              = data.azurerm_subscription.production.id
   role_definition_id = azurerm_role_definition.web-operator-production.role_definition_resource_id
+  principal_id       = azuread_group.ingenieria.object_id
+}
+
+resource "azurerm_role_assignment" "ingenieria-pc-operator" {
+  scope              = data.azurerm_subscription.development.id
+  role_definition_id = azurerm_role_definition.pc-operator-development.role_definition_resource_id
   principal_id       = azuread_group.ingenieria.object_id
 }
 
