@@ -63,7 +63,11 @@ resource "azurerm_role_definition" "web-operator-production" {
   permissions {
     actions = [
       "Microsoft.Web/sites/read",
-      "Microsoft.Web/sites/restart/action"
+      "Microsoft.Web/sites/config/read",
+      "Microsoft.Web/sites/config/list/action",
+      "Microsoft.Web/sites/host/read",
+      "Microsoft.Web/sites/functions/read",
+      "Microsoft.Web/sites/host/listkeys/action"
     ]
   }
 
