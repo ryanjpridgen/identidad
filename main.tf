@@ -65,9 +65,9 @@ resource "azurerm_role_definition" "web-operator-production" {
       "Microsoft.Web/sites/read",
       "Microsoft.Web/sites/config/read",
       "Microsoft.Web/sites/config/list/action",
-      "Microsoft.Web/sites/host/read",
       "Microsoft.Web/sites/functions/read",
-      "Microsoft.Web/sites/host/listkeys/action"
+      "Microsoft.Web/sites/hostruntime/host/read",
+      "Microsoft.Web/sites/hostruntime/functions/keys/read"
     ]
   }
 
