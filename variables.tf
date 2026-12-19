@@ -14,16 +14,6 @@ variable "repository-id" {
   type = number
 }
 
-variable "admin-principal-name" {
-  type      = string
-  sensitive = true
-
-  validation {
-    condition     = endswith(var.admin-principal-name, "@zaridias.com")
-    error_message = "Invalid domain."
-  }
-}
-
 variable "initial-user-password" {
   type      = string
   sensitive = true
