@@ -48,6 +48,8 @@ param environmentName string
 })
 param location string
 param vnetEnabled bool
+param functionApiClientId string
+param workflowClientId string
 param apiServiceName string = ''
 param apiUserAssignedIdentityName string = ''
 param applicationInsightsName string = ''
@@ -107,6 +109,8 @@ module api './app/api.bicep' = {
     name: functionAppName
     location: location
     tags: tags
+    functionApiClientId: functionApiClientId
+    workflowClientId: workflowClientId
     applicationInsightsName: monitoring.outputs.name
     appServicePlanId: appServicePlan.outputs.resourceId
     runtimeName: 'node'

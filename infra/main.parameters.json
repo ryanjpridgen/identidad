@@ -13,6 +13,12 @@
     },
     "vnetEnabled": {
       "value": "${VNET_ENABLED}"
+    },
+    "functionApiClientId": {
+      "value": "${AZURE_FUNCTION_API_CLIENT_ID}"
+    },
+    "workflowClientId": {
+      "value": "${AZURE_WORKFLOW_CLIENT_ID}"
     }
   }
 }

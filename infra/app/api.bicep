@@ -5,6 +5,10 @@ param tags object = {}
 param applicationInsightsName string = ''
 param appServicePlanId string
 param appSettings object = {}
+@description('Entra application ID registered as the token audience for this Function API.')
+param functionApiClientId string
+@description('Entra application ID of the GitHub Actions service principal allowed to call this API.')
+param workflowClientId string
 param runtimeName string 
 param runtimeVersion string 
 param serviceName string = 'api'
@@ -101,6 +105,48 @@ module api 'br/public:avm/res/web/site:0.15.1' = {
     }
     virtualNetworkSubnetId: !empty(virtualNetworkSubnetId) ? virtualNetworkSubnetId : null
     appSettingsKeyValuePairs: allAppSettings
+  }
+}
+
+// Easy Auth validates Entra access tokens before requests reach the Functions host.
+// The audience identifies this API; allowedApplications limits callers to GitHub Actions.
+resource authSettings 'Microsoft.Web/sites/config@2022-03-01' = {
+  name: '${api.outputs.name}/authsettingsV2'
+  properties: {
+    platform: {
+      enabled: true
+    }
+    globalValidation: {
+      requireAuthentication: true
+      unauthenticatedClientAction: 'Return401'
+    }
+    identityProviders: {
+      azureActiveDirectory: {
+        enabled: true
+        registration: {
+          clientId: functionApiClientId
+          openIdIssuer: 'https://login.microsoftonline.com/${tenant().tenantId}/v2.0'
+        }
+        validation: {
+          allowedAudiences: [
+            'api://${functionApiClientId}'
+          ]
+          defaultAuthorizationPolicy: {
+            allowedApplications: [
+              workflowClientId
+            ]
+          }
+        }
+      }
+    }
+    login: {
+      tokenStore: {
+        enabled: false
+      }
+    }
+    httpSettings: {
+      requireHttps: true
+    }
   }
 }
 
