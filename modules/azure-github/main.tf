@@ -6,7 +6,13 @@ terraform {
   }
 }
 
-data "azuread_client_config" "current" {}
+data "azuread_service_principal" "plan" {
+  display_name = "github-pull-request"
+}
+
+data "azuread_service_principal" "apply" {
+  display_name = "github-automation"
+}
 
 resource "azuread_application_registration" "management" {
   display_name = "${var.environment} Github Resource Manager"
@@ -14,7 +20,7 @@ resource "azuread_application_registration" "management" {
 
 resource "azuread_service_principal" "management" {
   client_id = azuread_application_registration.management.client_id
-  owners    = [data.azuread_client_config.current.object_id]
+  owners    = [data.azuread_service_principal.apply.object_id]
 }
 
 resource "azuread_application_federated_identity_credential" "management" {
@@ -36,7 +42,7 @@ resource "azuread_application_registration" "reader" {
 
 resource "azuread_service_principal" "reader" {
   client_id = azuread_application_registration.reader.client_id
-  owners    = [data.azuread_client_config.current.object_id]
+  owners    = [data.azuread_service_principal.plan.object_id]
 }
 
 resource "azuread_application_federated_identity_credential" "reader" {

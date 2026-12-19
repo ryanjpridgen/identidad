@@ -36,6 +36,48 @@ data "azuread_service_principal" "apply" {
   display_name = "github-automation"
 }
 
+resource "azuread_user" "jeremy-dev" {
+  display_name          = "(Dev) Ryan Jeremy Pridgen"
+  user_principal_name   = "ryan-dev@zaridias.com"
+  mail_nickname         = "ryan-dev"
+  password              = var.initial-user-password
+  force_password_change = true
+}
+
+resource "azuread_group" "ingenieria" {
+  display_name     = "Ingeniería"
+  security_enabled = true
+  owners = [
+    data.azuread_service_principal.apply.object_id
+  ]
+  members = [
+    azuread_user.jeremy-dev.object_id
+  ]
+}
+
+resource "azurerm_role_definition" "web-operator-production" {
+  name        = "Production Web Operator"
+  description = "Website operation role for production HTTP services."
+  scope       = data.azurerm_subscription.production.id
+
+  permissions {
+    actions = [
+      "Microsoft.Web/sites/read",
+      "Microsoft.Web/sites/restart/action"
+    ]
+  }
+
+  assignable_scopes = [
+    data.azurerm_subscription.production.id
+  ]
+}
+
+resource "azurerm_role_assignment" "ingenieria-web-operator" {
+  scope              = data.azurerm_subscription.production.id
+  role_definition_id = azurerm_role_definition.web-operator-production.role_definition_resource_id
+  principal_id       = azuread_group.ingenieria.object_id
+}
+
 ### Source Control Automation Apps
 
 module "production" {

@@ -14,6 +14,11 @@ variable "repository-id" {
   type = number
 }
 
+variable "initial-user-password" {
+  type      = string
+  sensitive = true
+}
+
 variable "subscription-id-development" {
   type = string
 }
