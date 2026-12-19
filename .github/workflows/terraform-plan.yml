@@ -1,7 +1,8 @@
-name: Terraform Plan
+name: Pull Request Validation
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
 
 permissions:
@@ -53,3 +54,60 @@ jobs:
 
       - name: Create Terraform plan
         run: terraform plan -input=false -out=tfplan
+
+  azd:
+    name: Build and deploy with azd
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ARM_CLIENT_ID: ${{ vars.ARM_CLIENT_ID_PR }}
+      ARM_TENANT_ID: ${{ vars.ARM_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.ARM_SUBSCRIPTION_ID_DEVELOPMENT }}
+      AZURE_ENV_NAME: development
+      AZURE_LOCATION: ${{ vars.AZURE_LOCATION || 'eastus' }}
+      AZURE_SUBSCRIPTION_ID: ${{ vars.ARM_SUBSCRIPTION_ID_DEVELOPMENT }}
+      AZURE_PRINCIPAL_ID: ''
+      VNET_ENABLED: ${{ vars.VNET_ENABLED || 'false' }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Function App
+        run: npm run build
+
+      - name: Install Bicep
+        run: az bicep install
+
+      - name: Bicep lint
+        run: az bicep lint --file ./infra/main.bicep
+
+      - name: Set up azd
+        uses: Azure/setup-azd@v2
+
+      - name: Configure azd to use Azure CLI authentication
+        run: azd config set auth.useAzCliAuth "true"
+
+      - name: Sign in to Azure with OIDC
+        id: azure_login
+        if: ${{ !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository }}
+        uses: azure/login@v2
+        with:
+          client-id: ${{ env.ARM_CLIENT_ID }}
+          tenant-id: ${{ env.ARM_TENANT_ID }}
+          subscription-id: ${{ env.ARM_SUBSCRIPTION_ID }}
+
+      - name: Azd Package
+        id: package
+        run: azd package api --output-path ./artifacts/api-package.zip --no-prompt
