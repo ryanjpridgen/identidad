@@ -156,7 +156,7 @@ var storageEndpointConfig = {
   enableQueue: false  // Required for Durable Functions and MCP trigger
   enableTable: false  // Required for Durable Functions and OpenAI triggers and bindings
   enableFiles: false   // Not required, used in legacy scenarios
-  allowUserIdentityPrincipal: true   // Allow interactive user identity to access for testing and debugging
+  allowUserIdentityPrincipal: false   // Allow interactive user identity to access for testing and debugging
 }
 
 // Consolidated Role Assignments
